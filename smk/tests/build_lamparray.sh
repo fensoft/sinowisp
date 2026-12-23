@@ -5,5 +5,11 @@ meson setup "$build" -Dlamparray=enabled -Dboot=disabled -Dbuildtype="${2:?build
 meson compile -C "$build"
 cc -Wall -Wextra -Werror tests/x51.c src/smk/lamp.c -o "$build/test-x51"
 "$build/test-x51"
+mkdir -p "$build/test-headers"
+touch "$build/test-headers/sh68f89.h" "$build/test-headers/sfr.h"
+cc -std=gnu2x -Wall -Wextra -Werror -D__bit=bool -D__xdata= -D__code= -DX51_LAMPARRAY \
+    -I"$build/test-headers" -Isrc/smk -Isrc/sino51lib -Isrc/keyboards/ciy-x77 \
+    tests/x51_rgb.c src/keyboards/ciy-x77/kb.c -o "$build/test-x51-rgb"
+"$build/test-x51-rgb"
 python3 tests/check_x51_priority.py "$build/ciy-x77_x51_smk"
 python3 tests/check_lamparray.py "$build"

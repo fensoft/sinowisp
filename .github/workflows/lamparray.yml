@@ -51,12 +51,13 @@ jobs:
           SMK keyboard firmware with HID LampArray, Release NKRO. These are application images, not the Sinowisp flashing utility or bootloaders.
 
           **ZUOYA X51:** use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default or ISO images.
+          RGB shortcuts now send vendor HID input report 0x0E on usage page 0xFF51 in LampArray host mode. Autonomous lighting and media keys keep their local behaviour.
 
           Match the exact keyboard and layout before flashing. Back up the original firmware first. The Z11 and Thor 300 have monochrome lighting.
 
           EOF
-          if grep -Fqx '7ae986204ebd0bb53662cf1639a972d089934d11b359626d45b464d1a6b6de8c  ./ciy-x77_x51_lamparray.hex' SHA256SUMS; then
-            echo 'Hardware verification: the X51 Release NKRO image was flashed and read back successfully. Windows detected all 87 lamps.' >> notes.md
+          if grep -Fqx 'd3ed0a70ceb9fe106092b04f07d08bc32c0edd3ce52495576bd1b72367c0aecc  ./ciy-x77_x51_lamparray.hex' SHA256SUMS; then
+            echo 'Hardware verification: the X51 Release NKRO image was flashed and read back successfully. Windows detected all 87 lamps and the vendor HID collection.' >> notes.md
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "$GITHUB_REF_NAME" \

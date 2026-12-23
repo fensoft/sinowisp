@@ -4,6 +4,9 @@
 #include "usb.h"
 #include "keyboard.h"
 #include "kbdef.h"
+#ifdef X51_LAMPARRAY
+#    include "lamp.h"
+#endif
 
 extern void indicators_next_effect();
 extern void indicators_set_effect(uint8_t fx);
@@ -14,8 +17,37 @@ extern void indicators_factory_reset();
 
 static __bit gui_locked;
 
+#ifdef X51_LAMPARRAY
+// Stable wire IDs, independent of the internal keycode numbering. Zero stays local.
+static const uint8_t rgb_commands[KB_SAFE_RANGE - FX_NEXT] = {
+    [FX_NEXT - FX_NEXT] = 1,
+    [BRI_UP - FX_NEXT] = 2,    [BRI_DN - FX_NEXT] = 3,
+    [SPD_UP - FX_NEXT] = 4,    [SPD_DN - FX_NEXT] = 5,
+    [CLR_FWD - FX_NEXT] = 6,   [CLR_BAK - FX_NEXT] = 7,
+    [DIR_LEFT - FX_NEXT] = 8,  [DIR_RIGHT - FX_NEXT] = 9,
+    [FX_SET_0 - FX_NEXT] = 10, [FX_SET_1 - FX_NEXT] = 11,
+    [FX_SET_2 - FX_NEXT] = 12, [FX_SET_3 - FX_NEXT] = 13,
+    [FX_SET_OFF - FX_NEXT] = 14, [FX_RST - FX_NEXT] = 15,
+};
+#endif
+
 bool kb_process_record(uint16_t keycode, bool key_pressed)
 {
+#ifdef X51_LAMPARRAY
+    if (lamp_host && keycode >= FX_NEXT && keycode < KB_SAFE_RANGE) {
+        uint8_t command = rgb_commands[keycode - FX_NEXT];
+        if (command) {
+            if (key_pressed && !usb_suspended) {
+                static __xdata report_extra_t event;
+                event.raw[0] = REPORT_ID_X51_RGB;
+                event.raw[1] = command;
+                ++event.raw[2];
+                usb_send_extra(&event);
+            }
+            return false;
+        }
+    }
+#endif
     switch (keycode) {
 #ifdef X51_LAMPARRAY
         case DIR_LEFT:
