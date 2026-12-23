@@ -1,6 +1,12 @@
 #include "indicators.h"
 #include "sh68f881.h"
 #include "kbdef.h"
+#ifdef SMK_LAMPARRAY
+#include "lamp.h"
+#define HOST_LIGHTS lamp_host
+#else
+#define HOST_LIGHTS 0
+#endif
 #include "settings.h"
 #include "led_effect.h"
 #include "user_led.h"
@@ -65,6 +71,13 @@ static void led_drive(uint8_t col, uint8_t anodes)
 static void led_regen_one(void)
 {
     uint8_t v;
+#ifdef SMK_LAMPARRAY
+    if (lamp_host) {
+        const volatile uint8_t *rgb = lamp_rgb[regen_row][regen_col];
+        uint8_t peak = rgb[0] > rgb[1] ? rgb[0] : rgb[1];
+        led_fb[regen_row][regen_col] = peak > rgb[2] ? peak : rgb[2];
+    } else
+#endif
     if (led_effect_mono((led_effect_t)user_settings.led_effect, regen_row, regen_col, led_phase, &v)) {
         led_fb[regen_row][regen_col] = v;
     }
@@ -170,7 +183,7 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
     (void)current_step;
     (void)keyboard;
 
-    if (user_settings.led_effect >= FX_OFF) {
+    if (!HOST_LIGHTS && user_settings.led_effect >= FX_OFF) {
         return false;
     }
 

@@ -26,6 +26,14 @@ void systick_init(void)
     T2MOD = 0;
     timer2_reload(RELOAD_LED_SUBFRAME);
     TF2 = 0;
+#ifdef X51_LAMPARRAY
+    // Let Timer2 scan at level 1 even during USB feature reports (level 0).
+    // Set both priority bits explicitly after a warm jump from ISP.
+    IPH1 &= (uint8_t)~_PUSB_TWIH;
+    IPL1 &= (uint8_t)~_PUSB_TWIL;
+    IPH0 &= (uint8_t)~_PT2H;
+    PT2L = 1;
+#endif
     ET2 = 1;
     TR2 = 1;
 }

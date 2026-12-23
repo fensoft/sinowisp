@@ -1,5 +1,11 @@
 #include "indicators.h"
 #include "kbdef.h"
+#ifdef SMK_LAMPARRAY
+#include "lamp.h"
+#define HOST_LIGHTS lamp_host
+#else
+#define HOST_LIGHTS 0
+#endif
 #include "gpio.h"
 #include "pwm.h"
 #include "settings.h"
@@ -305,7 +311,7 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
 
     bool lit = false;
     if (led_row < LED_ROWS) {
-        if (user_settings.led_effect < FX_OFF) {
+        if (HOST_LIGHTS || user_settings.led_effect < FX_OFF) {
             lit = led_set_columns(); // load 16 duties while parked
         }
     } else {
@@ -338,6 +344,11 @@ static void led_regen_one()
 {
     if (regen_row < LED_ROWS) {
         uint8_t rgb[3];
+#ifdef SMK_LAMPARRAY
+        if (lamp_host) {
+            for (uint8_t k=0; k<3; ++k) led_fb[regen_row][k][regen_col] = lamp_rgb[regen_row][regen_col][k];
+        } else
+#endif
         if (led_effect_rgb((led_effect_t)user_settings.led_effect, regen_row, regen_col, led_phase, user_settings.led_brightness, rgb)) {
             led_fb[regen_row][0][regen_col] = rgb[0];
             led_fb[regen_row][1][regen_col] = rgb[1];

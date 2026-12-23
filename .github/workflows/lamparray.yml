@@ -1,0 +1,28 @@
+name: LampArray
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compile applications and verify LampArray
+        run: |
+          nix develop --command bash tests/build_lamparray.sh build release enabled
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lamparray-release-nkro
+          path: build/lamparray/*.hex
+          if-no-files-found: error

@@ -5,6 +5,15 @@
 #include "keyboard.h"
 #include "led_effect.h"
 #include "pca.h"
+#ifdef SMK_LAMPARRAY
+#include "lamp.h"
+#ifdef X51_LAMPARRAY
+bool x51_reverse;
+#endif
+#define LED_RUNNING (lamp_host || user_settings.led_effect < FX_OFF)
+#else
+#define LED_RUNNING (user_settings.led_effect < FX_OFF)
+#endif
 
 #define LED_ROWS MATRIX_ROWS
 #define LED_COLS MATRIX_COLS
@@ -184,6 +193,12 @@ void indicators_factory_reset(void)
 // colour keys shift the whole animation round the wheel. FX_SOLID stays white.
 static bool effect_rgb(uint8_t row, uint8_t col, uint8_t bright, uint8_t out[3])
 {
+#ifdef SMK_LAMPARRAY
+    if (lamp_host) {
+        for (uint8_t k=0; k<3; ++k) out[k] = lamp_rgb[row][col][k];
+        return true;
+    }
+#endif
     const led_effect_t fx = (led_effect_t)user_settings.led_effect;
 
     if (fx >= FX_OFF) {
@@ -217,7 +232,11 @@ static void led_regen_one(void)
         regen_col = 0;
         if (++regen_row >= LED_ROWS) {
             regen_row = 0;
-            led_phase = (uint8_t)(led_phase + led_speeds[user_settings.led_speed]);
+            uint8_t step = led_speeds[user_settings.led_speed];
+#ifdef X51_LAMPARRAY
+            if (x51_reverse) step = (uint8_t)-step;
+#endif
+            led_phase += step;
         }
     }
 }
@@ -228,6 +247,21 @@ void indicators_pwm_disable(void)
     kb_p4_shadow &= (uint8_t)~LED_ENABLES;
     P4 = kb_p4_shadow;
 }
+
+#ifdef SMK_LAMPARRAY
+// USB processing can outlast a scan slot. Never extend the current column's
+// duty cycle; the next timer tick will drive the next column normally.
+void lamp_blank_scan(void)
+{
+    // Timer2 may preempt USB. Keep the P4 shadow and port write together.
+    uint8_t timer_enabled = ET2;
+    ET2 = 0;
+    uint8_t saved_page = INSCON;
+    indicators_pwm_disable();
+    INSCON = saved_page;
+    ET2 = timer_enabled;
+}
+#endif
 
 // the P4 bits this owns; the rest of the port, notably the EEPROM write protect, is left
 // exactly as the shadow has it. Rebuilding the whole byte here re-asserted write protect
@@ -266,7 +300,7 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
     (void)current_step;
     (void)keyboard;
 
-    if (user_settings.led_effect >= FX_OFF) {
+    if (!LED_RUNNING) {
         return false;
     }
 
@@ -304,7 +338,7 @@ void indicators_post_update(void) {}
 // the value back latches the channel on.
 void indicators_render(void)
 {
-    if (user_settings.led_effect < FX_OFF) {
+    if (LED_RUNNING) {
         led_regen_one();
     }
 

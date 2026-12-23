@@ -95,7 +95,7 @@
             clang-tools # for clang-format
 
             ucsim-sh68f90 # patched 8051 simulator (USB vector 7 + SIE model)
-            python3       # USB simulator test suite (tests/)
+            (python3.withPackages (ps: [ ps.intelhex ])) # simulator and linked firmware tests
 
             # host-side smk-console (tools/smk-console)
             cargo

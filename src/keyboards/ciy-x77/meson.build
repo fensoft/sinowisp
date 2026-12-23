@@ -18,6 +18,11 @@ keyboards += {
                 'dir' : kb_dir / 'layouts/default',
                 'src' : files('layouts/default/layout.c'),
             },
+            'x51' : {
+                'dir' : kb_dir / 'layouts/default',
+                'src' : files('layouts/default/layout.c'),
+                'args' : ['-DX51_LAMPARRAY=1'],
+            },
             'iso' : {
                 'dir' : kb_dir / 'layouts/iso',
                 'src' : files('layouts/iso/layout.c'),

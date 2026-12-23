@@ -360,9 +360,27 @@ foreach keyboard, board : keyboards
         endif
 
         src_main += board['src'] + variant['src']
+        cc_args += variant.get('args', [])
         inc_dirs += [board['dir'], variant['dir']]
 
         prefix = '@0@_@1@_'.format(keyboard, layout)
+
+        if layout == 'x51' or (get_option('lamparray').enabled() and options.has_key('led_cols'))
+            src_main += files('src/smk/lamp.c')
+            cc_args += '-DSMK_LAMPARRAY=1'
+            if keyboard == 'ciy-x77'
+                cc_args += '-DLAMP_SCAN_BLANK=1'
+            endif
+            if layout != 'x51'
+                configure_file(
+                    input : variant['dir'] / 'layout.c',
+                    output : prefix + 'lamp_cells.h',
+                    command : [py, files('utils/lamp_cells.py'), '@INPUT@', options['led_rows'], options['led_cols']],
+                    capture : true,
+                )
+                cc_args += '-DLAMP_CELLS_HEADER="@0@lamp_cells.h"'.format(prefix)
+            endif
+        endif
 
         # LED boards bake their animation geometry into ROM tables at configure time:
         # a header with the matrix sizes (for the board's _Static_assert) and a source

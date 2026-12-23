@@ -17,6 +17,14 @@ static __bit gui_locked;
 bool kb_process_record(uint16_t keycode, bool key_pressed)
 {
     switch (keycode) {
+#ifdef X51_LAMPARRAY
+        case DIR_LEFT:
+        case DIR_RIGHT: {
+            extern bool x51_reverse;
+            if (key_pressed) x51_reverse = keycode == DIR_RIGHT;
+            return false;
+        }
+#endif
         case GUI_LOCK:
             if (key_pressed) {
                 gui_locked = !gui_locked;

@@ -1,4 +1,12 @@
 #include "usb.h"
+#ifdef SMK_LAMPARRAY
+#include "lamp.h"
+#ifdef LAMP_SCAN_BLANK
+#define LAMP_USB_MASK _EUSB_ETWI
+#else
+#define LAMP_USB_MASK _EUSB
+#endif
+#endif
 #include "usbhw.h"
 #include "watchdog.h"
 #ifdef ISP_ENABLE
@@ -54,6 +62,9 @@ typedef enum {
 } ep0_stage_t;
 
 typedef enum {
+#ifdef SMK_LAMPARRAY
+    EP0_OUT_LAMP,
+#endif
     EP0_OUT_LED,
     EP0_OUT_ISP,
     EP0_OUT_CONSOLE,
@@ -192,6 +203,9 @@ const uint8_t hid_report_desc_extra[] = {
         HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
     HID_RI_END_COLLECTION(0),
 #endif // NKRO_ENABLE
+#ifdef SMK_LAMPARRAY
+#include "lamp_desc.h"
+#endif
 
     // clang-format on
 };
@@ -383,6 +397,9 @@ static volatile bool     enum_seen;
 
 static void usb_reset_state(void)
 {
+#ifdef SMK_LAMPARRAY
+    lamp_reset();
+#endif
     usb_device_state     = USB_DEVICE_STATE_DEFAULT;
     received_usb_addr    = 0;
     active_configuration = 0;
@@ -464,6 +481,13 @@ void usb_wait_for_enumeration(void)
 // not from the ISR: the bootloader never RETIs and reboots by jumping, so an in-service latch outlives it and kills USB.
 void usb_task(void)
 {
+#ifdef SMK_LAMPARRAY
+    if (lamp_pending && (IEN1 & LAMP_USB_MASK)) {
+        IEN1 &= ~LAMP_USB_MASK;
+        lamp_publish();
+        IEN1 |= LAMP_USB_MASK;
+    }
+#endif
 #ifdef ISP_ENABLE
     if (usb_isp_requested) {
         isp_jump();
@@ -597,6 +621,16 @@ static void usb_setup_irq(void)
 
 static void usb_ep0_out_irq(void)
 {
+#ifdef SMK_LAMPARRAY
+    if (ep0_stage == EP0_STAGE_DATA_OUT && ep0_out_target == EP0_OUT_LAMP) {
+        int8_t status = lamp_chunk(EP0_OUT_BUF, GET_EP0_OUT_CNT());
+        if (status < 0) ep0_stall();
+        else if (status == 0) {
+            SET_EP0_OUT_RDY;
+        } else ep0_ack();
+        return;
+    }
+#endif
     SET_EP0_OUT_RDY;
 
     if (ep0_stage == EP0_STAGE_DATA_OUT) {
@@ -819,6 +853,17 @@ static void usb_hid_request(struct usb_req_setup *req)
     bool in = (req->bmRequestType & USB_DIR_MASK) == USB_DIR_IN;
 
     switch (req->bRequest) {
+#ifdef SMK_LAMPARRAY
+        case USB_HID_REQ_GET_REPORT:
+            if (in && req->wIndex == 1 && (req->wValue >> 8) == REPORT_TYPE_FEATURE) {
+                uint8_t size = lamp_get((uint8_t)req->wValue);
+                if (size) {
+                    ep0_send(lamp_buf, size, req->wLength);
+                    return;
+                }
+            }
+            break;
+#endif
         case USB_HID_REQ_SET_REPORT:
             if (!in) {
                 usb_hid_set_report_handler(req);
@@ -1154,6 +1199,15 @@ static void usb_hid_set_report_handler(struct usb_req_setup *req)
     }
 
     if (report_type == REPORT_TYPE_FEATURE && iface == 1) {
+#ifdef SMK_LAMPARRAY
+        if (req->wIndex == 1 && lamp_begin(report_id, req->wLength)) {
+            // lamp_chunk validates successive 8-byte packets, unlike single-packet reports.
+            ep0_out_target = EP0_OUT_LAMP;
+            ep0_stage = EP0_STAGE_DATA_OUT;
+            SET_EP0_OUT_RDY;
+            return;
+        }
+#endif
 #ifdef ISP_ENABLE
         if (report_id == REPORT_ID_ISP) {
             ep0_receive(EP0_OUT_ISP, req->wLength);

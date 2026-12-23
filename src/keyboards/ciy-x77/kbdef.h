@@ -142,6 +142,14 @@ enum custom_keycodes {
     FX_SET_3,
     FX_SET_OFF,
 
+#ifdef X51_LAMPARRAY
+    DIR_LEFT, DIR_RIGHT,
+    #define X51_LEFT DIR_LEFT
+    #define X51_RIGHT DIR_RIGHT
+#else
+    #define X51_LEFT _______
+    #define X51_RIGHT _______
+#endif
     KB_SAFE_RANGE,
 };
 

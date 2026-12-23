@@ -63,3 +63,5 @@ option(
     value : '/dev/ttyUSB0',
     description : 'Serial port of the sinodude-serial programmer, used by the *_full_flash targets that write the stitched bootloader-plus-application image over ICP. Ignored for sinolink. On macOS this is a /dev/cu.usbserial-* path.',
 )
+
+option('lamparray', type : 'feature', value : 'disabled', description : 'Enable HID LampArray on keyboards with per-key lighting (X51 always enabled).')

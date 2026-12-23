@@ -8,6 +8,33 @@
 
 This is a keyboard firmware targeting SinoWealth 8051-based devices.
 
+## LampArray firmware
+
+The [LampArray workflow](.github/workflows/lamparray.yml) builds application-only
+HEX files on push and pull request. Download the single `lamparray-release-nkro`
+artifact from Actions. Match the board and layout
+before flashing. The workflow never writes to hardware.
+
+| Target | Lamps | Output |
+| --- | ---: | --- |
+| ciy-x77_x51 (ZUOYA X51) | 87 | RGB |
+| ciy-x77_default | 87 | RGB |
+| ciy-x77_iso | 88 | RGB |
+| nuphy-air60_default | 64 | RGB keys, not underglow |
+| eyooso-z11_default | 61 | Monochrome, peak RGB component |
+| genesis-thor-300_default | 87 | Monochrome, thresholded by the board driver |
+
+Use `-Dlamparray=enabled` with Meson, or reproduce a complete job in a fresh
+directory with `nix develop --command bash tests/build_lamparray.sh build-la release enabled`.
+The last argument controls NKRO. The dedicated X51 variant always includes
+LampArray; other layouts remain unchanged by default. The example has no LED driver.
+Only the X51 has been tested on hardware. Matrix coordinates approximate key positions.
+
+The separate [Windows check](.github/workflows/lamparray-windows.yml) is manual,
+on the default branch only. It needs a self-hosted Windows runner labelled
+`x51` with an already programmed X51 attached. It checks the installed firmware,
+not the downloaded artifacts.
+
 The S (Small) in SMK comes from this firmware using [SDCC](https://sdcc.sourceforge.net/) to build itself.
 
 ## ⚠️ WARNING ⚠️
