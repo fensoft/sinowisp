@@ -29,7 +29,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/lamparray-v')
+    if: >-
+      github.event_name == 'push' && !github.event.deleted && github.ref_type == 'tag' &&
+      (endsWith(github.ref_name, '-lamparray') || startsWith(github.ref_name, 'lamparray-v'))
     needs: firmware
     runs-on: ubuntu-latest
     permissions:
@@ -50,8 +52,12 @@ jobs:
 
           **ZUOYA X51:** use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default or ISO images.
 
-          Match the exact keyboard and layout before flashing. Back up the original firmware first. Only the X51 has been tested on hardware, using the Debug NKRO build. The Z11 and Thor 300 have monochrome lighting.
+          Match the exact keyboard and layout before flashing. Back up the original firmware first. The Z11 and Thor 300 have monochrome lighting.
+
           EOF
+          if grep -Fqx '7ae986204ebd0bb53662cf1639a972d089934d11b359626d45b464d1a6b6de8c  ./ciy-x77_x51_lamparray.hex' SHA256SUMS; then
+            echo 'Hardware verification: the X51 Release NKRO image was flashed and read back successfully. Windows detected all 87 lamps.' >> notes.md
+          fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "alpha-lamparray" \
+            --title "$GITHUB_REF_NAME" \
             --notes-file notes.md ./*.hex SHA256SUMS

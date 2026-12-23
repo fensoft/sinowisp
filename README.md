@@ -14,7 +14,8 @@ This branch keeps Sinowisp 2.1.0 at the repository root and includes the
 its version is independent of the flashing tool.
 
 The [LampArray workflow](.github/workflows/lamparray.yml) builds six Release NKRO
-applications. Tags matching `lamparray-v*` publish the HEX files and SHA256SUMS.
+applications. Tags such as `2.1.0-lamparray` (or legacy `lamparray-v*` tags)
+publish the HEX files and SHA256SUMS.
 For the ZUOYA X51 use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default image.
 
 ## Disclaimer
