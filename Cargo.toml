@@ -1,5 +1,6 @@
 [workspace]
 members = ["testing"]
+exclude = ["smk/tools/smk-console"]
 
 [package]
 name = "sinowisp"

@@ -6,6 +6,17 @@ _(formerly `sinowealth-kb-tool`)_
 
 A utility for reading and writing flash contents on Sinowealth 8051-based USB HID devices (keyboards and mice) through the commonly found ISP bootloader.
 
+## LampArray keyboard firmware
+
+This branch keeps Sinowisp 2.1.0 at the repository root and includes the
+[SMK firmware and supported layouts](smk/README.md#lamparray-firmware) under
+`smk/`. The firmware is based on [SMK alpha, dbd5c54](https://github.com/karstx/smk/commit/dbd5c54e7607dfd584da3d4690b6d113925c976a);
+its version is independent of the flashing tool.
+
+The [LampArray workflow](.github/workflows/lamparray.yml) builds six Release NKRO
+applications. Tags matching `lamparray-v*` publish the HEX files and SHA256SUMS.
+For the ZUOYA X51 use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default image.
+
 ## Disclaimer
 
 I offer no guarantees that using this tool won't brick your device. Use this tool at your risk.

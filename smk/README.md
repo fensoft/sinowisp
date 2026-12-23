@@ -1,0 +1,103 @@
+<div align="center">
+  <img src="https://github.com/karstx/smk/assets/498906/30535a69-47a5-4229-8e08-fe2a840d8355" alt="SMK" />
+</div>
+
+# SMK - Small (device) Mechanical Keyboard Firmware
+
+[![Build](https://github.com/karstx/smk/actions/workflows/build.yml/badge.svg)](https://github.com/karstx/smk/actions/workflows/build.yml) [![](https://img.shields.io/badge/discord-SMK-blue)](https://discord.gg/SZFBDBuxrK)
+
+This is a keyboard firmware targeting SinoWealth 8051-based devices.
+
+## LampArray firmware
+
+The [LampArray workflow](../.github/workflows/lamparray.yml) builds application-only
+HEX files on push and pull request. Download the single `lamparray-release-nkro`
+artifact from Actions. Match the board and layout
+before flashing. The workflow never writes to hardware.
+
+| Target | Lamps | Output |
+| --- | ---: | --- |
+| ciy-x77_x51 (ZUOYA X51) | 87 | RGB |
+| ciy-x77_default | 87 | RGB |
+| ciy-x77_iso | 88 | RGB |
+| nuphy-air60_default | 64 | RGB keys, not underglow |
+| eyooso-z11_default | 61 | Monochrome, peak RGB component |
+| genesis-thor-300_default | 87 | Monochrome, thresholded by the board driver |
+
+Use `-Dlamparray=enabled` with Meson, or reproduce a complete job in a fresh
+directory with `nix develop --command bash tests/build_lamparray.sh build-la release enabled`.
+The last argument controls NKRO. The dedicated X51 variant always includes
+LampArray; other layouts remain unchanged by default. The example has no LED driver.
+Only the X51 has been tested on hardware. Matrix coordinates approximate key positions.
+
+The separate [Windows check](../.github/workflows/lamparray-windows.yml) is manual,
+on the default branch only. It needs a self-hosted Windows runner labelled
+`x51` with an already programmed X51 attached. It checks the installed firmware,
+not the downloaded artifacts.
+
+The S (Small) in SMK comes from this firmware using [SDCC](https://sdcc.sourceforge.net/) to build itself.
+
+## ⚠️ WARNING ⚠️
+
+You can very easily end up with a bricked device if the written firmware can't jump back into ISP mode, so before testing or modifying it, it's best to have a full dump of your stock firmware and a [programming tool](#programming-tools) that can write it back.
+
+SMK ships [its own ISP bootloader](docs/bootloader.md), which takes that failure mode away: holding **S + M + K** while plugging the board in gets you into ISP mode whatever the firmware above it does. It has to go in over the programming interface once, and from then on the device is recoverable without opening the case.
+
+## Supported Devices
+
+| Keyboard | MCU | Wireless | Extra | Details |
+| -------- | --- | -------- | ----- | ------- |
+| NuPhy Air60 v1 | SH68F90A / BYK916 | 2.4G, BT (BDR+BLE) | | [Details](docs/keyboards/nuphy-air60.md) |
+| E-YOOSO Z11 | SH68F90A / BYK901 | N/A | | [Details](docs/keyboards/eyooso-z11.md) |
+| Genesis Thor 300 | SH68F881 / BYK801 | N/A | | [Details](docs/keyboards/genesis-thor-300.md) |
+| CIY X77 | SH68F89 / BYK816 | N/A | External 24Cxx EEPROM | [Details](docs/keyboards/ciy-x77.md) |
+
+## Programming Tools
+
+| Tool | Hardware | Interface | Notes |
+| ---- | -------- | --------- | ----- |
+| [sinowisp](https://github.com/karstx/sinowisp) | None, just USB | ISP | Writes the application through the board's ISP bootloader (stock or SMK's). Cannot write to the bootloader region, so it can't recover a board whose bootloader is gone or unreachable. |
+| [sinodude](https://github.com/karstx/sinodude) + [sinodude-serial](https://github.com/karstx/sinodude/tree/main/firmware) | Arduino Nano (ATmega328P/PB) | ICP | Open source. Reads and writes the whole flash, including the bootloader. Used by the `*_full_flash` targets by default. |
+| [sinodude](https://github.com/karstx/sinodude) + SinoLink | SinoWealth SinoLink dongle | ICP | Same as above, through the vendor's dongle. Select it with `-Dicp_programmer=sinolink`. |
+| ProWriter + SinoLink | SinoWealth SinoLink dongle | ICP | SinoWealth's own Windows tool. Write `<board>_<layout>_full.hex` with it. |
+
+Also: [ISP bootloader](docs/bootloader.md). Platform notes: [SH68F90 / SH68F90A](docs/platforms/sh68f90.md), [SH68F881](docs/platforms/sh68f881.md), [SH68F89](docs/platforms/sh68f89.md).
+
+## Developing
+
+### Prerequisites
+
+#### Nix
+
+Currently, this project is primarily developed with the help of [Nix](https://nixos.org/) and Nix flakes. Please consider using Nix and the provided [flake](https://github.com/karstx/smk/blob/master/flake.nix) to automatically set up a reproducible development environment.
+
+With Nix installed and flakes enabled, use `nix develop` or [direnv](https://direnv.net/) to enter a shell with all prerequisites installed.
+
+### Building & Flashing
+
+Once all prerequisites are set up, you can build and flash firmware for a specific combination of keyboard and layout using the following commands:
+
+```sh
+meson setup build # configure meson build dir
+meson compile -C build nuphy-air60_default_smk.hex # build firmware for nuphy-air60 with the default layout
+meson compile -C build nuphy-air60_default_flash # write firmware to the device via sinowisp
+```
+
+The same build produces `nuphy-air60_boot.hex` (SMK's ISP bootloader) and
+`nuphy-air60_default_full.hex` (bootloader plus firmware), and
+`nuphy-air60_default_full_flash` writes that over ICP with
+[sinodude](https://github.com/karstx/sinodude). See
+[docs/bootloader.md](docs/bootloader.md).
+
+### Debug Console
+
+Debug builds ship their log output as HID reports. `smk-console` ([tools/smk-console](tools/smk-console)) prints them, and runs on Linux, macOS and Windows:
+
+```sh
+cargo run --release --manifest-path tools/smk-console/Cargo.toml               # defaults to 05ac:024f (nuphy-air60)
+cargo run --release --manifest-path tools/smk-console/Cargo.toml -- 258a:002a  # eyooso-z11
+cargo run --release --manifest-path tools/smk-console/Cargo.toml -- 258a:001f  # genesis-thor-300
+cargo run --release --manifest-path tools/smk-console/Cargo.toml -- 258a:0016  # ciy-x77
+```
+
+It picks devices up and drops them as they are plugged and unplugged, so it can be left running across a reflash. On Linux the `/dev/hidraw*` node needs a udev rule, or `sudo`.
