@@ -9,7 +9,14 @@ mkdir -p "$build/test-headers"
 touch "$build/test-headers/sh68f89.h" "$build/test-headers/sfr.h"
 cc -std=gnu2x -Wall -Wextra -Werror -D__bit=bool -D__xdata= -D__code= -DX51_LAMPARRAY \
     -I"$build/test-headers" -Isrc/smk -Isrc/sino51lib -Isrc/keyboards/ciy-x77 \
-    tests/x51_rgb.c src/keyboards/ciy-x77/kb.c -o "$build/test-x51-rgb"
+    -Isrc/user -Isrc/kb -D__reentrant= -O2 -ffunction-sections -Wl,--gc-sections \
+    tests/x51_rgb.c src/smk/matrix.c src/smk/report.c src/keyboards/ciy-x77/kb.c \
+    src/keyboards/ciy-x77/layouts/default/layout.c -o "$build/test-x51-rgb"
 "$build/test-x51-rgb"
+cc -std=gnu2x -Wall -Wextra -Werror -D__bit=bool -D__xdata= -D__code= -DX51_LAMPARRAY -DSMK_LAMPARRAY \
+    -Itests/x51_hw -I"$build" -Isrc/smk -Isrc/sino51lib -Isrc/sino51lib/sh68f89 \
+    -Isrc/keyboards/ciy-x77 -Isrc/user -Isrc/kb -ffunction-sections -Wl,--gc-sections \
+    tests/x51_feedback.c src/keyboards/ciy-x77/kb.c -o "$build/test-x51-feedback"
+"$build/test-x51-feedback"
 python3 tests/check_x51_priority.py "$build/ciy-x77_x51_smk"
 python3 tests/check_lamparray.py "$build"
