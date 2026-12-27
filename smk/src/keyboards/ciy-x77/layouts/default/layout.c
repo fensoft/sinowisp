@@ -68,14 +68,13 @@ const uint16_t keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      * `-----------------------------------------------------------'  `-----------'
      *
      * Fn+F9 cycles the animation, brightness is on PgUp/PgDn, animation speed on -/=, the
-     * colour wheel on Up/Down and the backlight defaults on Del. Left and Right are left
-     * free: they carry a backlight direction on this layout, which these animations have no
-     * notion of.
+     * colour wheel on Up/Down and the backlight defaults on Del. On the X51, Left/Right
+     * set animation direction and Fn+End inverts the Fn layer for F1-F12 only.
      */
     [_FL] = LAYOUT_TKL(
         _______, KC_MYCM, KC_WHOM, KC_MAIL, KC_CALC, KC_MSTP, KC_MPRV, KC_MPLY, KC_MNXT, FX_NEXT, KC_VOLD, KC_VOLU, KC_MUTE, _______, _______, _______,
         _______, FX_SET_0, FX_SET_1, FX_SET_2, FX_SET_3, FX_SET_OFF, _______, _______, _______, _______, _______, SPD_UP,  SPD_DN,  _______, _______, _______, BRI_UP,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, FX_RST,  _______, BRI_DN,
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, FX_RST,  X51_END, BRI_DN,
         _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,
         _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,          CLR_FWD,
         _______, GUI_LOCK, _______,                 _______,                   _______, _______, _______, _______, X51_LEFT, CLR_BAK, X51_RIGHT

@@ -18,6 +18,25 @@ extern void indicators_factory_reset();
 static __bit gui_locked;
 
 #ifdef X51_LAMPARRAY
+static __bit fn_locked;
+
+uint8_t x51_resolve_layer(uint16_t base, uint8_t layer, bool pressed)
+{
+    if (base < KC_F1 || base > KC_F12) return layer;
+
+    // Release the original usage even if Fn or Fn Lock changed while held.
+    static uint16_t fn_row_overlay;
+    const uint16_t mask = 1u << (base - KC_F1);
+    if (pressed) {
+        if ((layer != 0) != fn_locked) {
+            fn_row_overlay |= mask;
+        } else {
+            fn_row_overlay &= ~mask;
+        }
+    }
+    return (fn_row_overlay & mask) != 0;
+}
+
 // Stable wire IDs, independent of the internal keycode numbering. Zero stays local.
 static const uint8_t rgb_commands[KB_SAFE_RANGE - FX_NEXT] = {
     [FX_NEXT - FX_NEXT] = 1,
@@ -50,6 +69,12 @@ bool kb_process_record(uint16_t keycode, bool key_pressed)
 #endif
     switch (keycode) {
 #ifdef X51_LAMPARRAY
+        case FN_LOCK:
+            if (key_pressed) {
+                fn_locked = !fn_locked;
+                x51_show_lock(FN_LOCK, fn_locked);
+            }
+            return false;
         case DIR_LEFT:
         case DIR_RIGHT: {
             extern bool x51_reverse;
@@ -60,6 +85,9 @@ bool kb_process_record(uint16_t keycode, bool key_pressed)
         case GUI_LOCK:
             if (key_pressed) {
                 gui_locked = !gui_locked;
+#ifdef X51_LAMPARRAY
+                x51_show_lock(GUI_LOCK, gui_locked);
+#endif
             }
             return false;
         case FX_NEXT:

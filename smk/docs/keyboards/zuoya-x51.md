@@ -9,6 +9,15 @@ macros or all secondary actions. Fn+Left/Right set animation direction;
 Fn+F9 cycles SMK effects, PgUp/PgDn adjust brightness, -/= speed, Up/Down
 colour. These local settings apply in autonomous mode.
 
+Fn+End toggles Fn Lock for F1-F12 only. When locked, the top row runs its
+shortcuts directly (including F9 for lighting and F10/F11/F12 for volume
+down/up/mute). Hold Fn for standard F1-F12. Fn Lock starts off at power-up.
+End alone works normally. Fn+Windows independently toggles GUI lock, which
+blocks Windows and Menu presses. Both locks work in either lighting mode.
+Windows and End each blink three times over about 1.5 seconds: red when
+locked, green when unlocked. This also works with the backlight off and
+does not overwrite the running effect or the host's colours.
+
 Interface 1 adds HID usage page 0x59, usage 1, feature IDs 8?13.
 Positions use approximate matrix spacing. SET_REPORT is reassembled on
 8-byte EP0. Mode 0 accepts staged multi/range updates, flag 1 publishes;
@@ -30,7 +39,7 @@ bytes from endpoint 0x82 via HID, allowing for OS padding:
 accept any starting value after connection. Example: `0E 01 07` is next
 effect, sequence 7. There is no vendor output or feature report.
 
-| Fn + key (ANSI) | Command (hex) | Meaning |
+| Fn + key (ANSI, Fn Lock off) | Command (hex) | Meaning |
 |---|---|---|
 | F9 | 01 | Next effect |
 | PgUp / PgDn | 02 / 03 | Brightness up / down |

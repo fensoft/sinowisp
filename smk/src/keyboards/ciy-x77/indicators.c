@@ -41,6 +41,36 @@ static uint8_t led_phase;
 static uint8_t regen_row;
 static uint8_t regen_col;
 
+#ifdef X51_LAMPARRAY
+// One scan is 36 x 0.25 ms plus 1 ms for the matrix. The main loop starts
+// each flash with a single-byte write; only Timer2 counts down the frames.
+#    define FLASH_HALF 25u
+static volatile uint8_t win_frames, fn_frames;
+static volatile __bit win_red, fn_red;
+static __xdata uint8_t black[3], red[3] = {0, 0, 255}, green[3] = {0, 255, 0};
+
+void x51_show_lock(uint16_t keycode, bool locked)
+{
+    if (keycode == GUI_LOCK) {
+        win_red = locked;
+        win_frames = 6 * FLASH_HALF;
+    } else {
+        fn_red = locked;
+        fn_frames = 6 * FLASH_HALF;
+    }
+}
+
+static const __xdata uint8_t *flash_pixel(uint8_t frames, bool locked)
+{
+    // Three pulses, without division in the scan interrupt.
+    if (frames > 5 * FLASH_HALF || (frames > 3 * FLASH_HALF && frames <= 4 * FLASH_HALF) ||
+        (frames > FLASH_HALF && frames <= 2 * FLASH_HALF)) {
+        return locked ? red : green;
+    }
+    return black;
+}
+#endif
+
 // the nine compare channels, in the order the per-column table lists them: three rows of
 // blue, green, red. Group 0 drives rows 0-2 and group 1 rows 3-5.
 #define PCA_P3_PINS (uint8_t)(_P3_3 | _P3_4 | _P3_5 | _P3_7)
@@ -300,15 +330,32 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
     (void)current_step;
     (void)keyboard;
 
-    if (!LED_RUNNING) {
+    const bool running = LED_RUNNING;
+#ifdef X51_LAMPARRAY
+    if (!running && !win_frames && !fn_frames) return false;
+#else
+    if (!running) {
         return false;
     }
+#endif
 
     const uint8_t base = (uint8_t)(led_group * LED_GROUP_ROWS);
 
     uint8_t saved_page = INSCON;
     sfr_page_1();
+#ifdef X51_LAMPARRAY
+    // Windows (5,1) and End (2,16) both use the last pixel in their group.
+    // Override only the PWM input, never the ongoing effect or LampArray data.
+    const __xdata uint8_t *pixel = running ? led_fb[led_col][base + 2] : black;
+    if (led_col == 1 && led_group == 1 && win_frames) {
+        pixel = flash_pixel(win_frames, win_red);
+    } else if (led_col == 16 && led_group == 0 && fn_frames) {
+        pixel = flash_pixel(fn_frames, fn_red);
+    }
+    pca_load(running ? led_fb[led_col][base] : black, running ? led_fb[led_col][base + 1] : black, pixel);
+#else
     pca_load(led_fb[led_col][base], led_fb[led_col][base + 1], led_fb[led_col][base + 2]);
+#endif
     INSCON = saved_page;
 
     // one column low, then the group enable, so the drive settles before anything lights
@@ -320,6 +367,10 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
         if (++led_col >= LED_COLS) {
             led_col = 0;
             wrapped = true;
+#ifdef X51_LAMPARRAY
+            if (win_frames) --win_frames;
+            if (fn_frames) --fn_frames;
+#endif
         }
     }
 

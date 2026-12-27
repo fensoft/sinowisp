@@ -41,13 +41,13 @@ void set_default_layer(uint8_t layer)
     default_layer = layer;
 }
 
-static uint16_t resolve_keycode(uint16_t base, uint8_t row, uint8_t col)
+static uint16_t resolve_keycode(uint16_t base, uint8_t row, uint8_t col, uint8_t layer)
 {
-    if (!action_layer) {
+    if (!layer) {
         return base;
     }
 
-    const uint16_t overlay = keymaps[action_layer][row][col];
+    const uint16_t overlay = keymaps[layer][row][col];
     return (overlay == KC_TRANSPARENT) ? base : overlay;
 }
 
@@ -98,7 +98,11 @@ static void process_key_state(uint8_t row, uint8_t col, bool pressed)
         return;
     }
 
-    const uint16_t qcode = resolve_keycode(base, row, col);
+    uint8_t layer = action_layer;
+#ifdef KB_RESOLVE_LAYER
+    layer = KB_RESOLVE_LAYER(base, layer, pressed);
+#endif
+    const uint16_t qcode = resolve_keycode(base, row, col, layer);
 
     if (!kb_process_record(qcode, pressed)) {
         return;

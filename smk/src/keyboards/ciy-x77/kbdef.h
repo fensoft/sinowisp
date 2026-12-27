@@ -143,14 +143,23 @@ enum custom_keycodes {
     FX_SET_OFF,
 
 #ifdef X51_LAMPARRAY
-    DIR_LEFT, DIR_RIGHT,
+    DIR_LEFT, DIR_RIGHT, FN_LOCK,
     #define X51_LEFT DIR_LEFT
     #define X51_RIGHT DIR_RIGHT
+    #define X51_END FN_LOCK
 #else
     #define X51_LEFT _______
     #define X51_RIGHT _______
+    #define X51_END _______
 #endif
     KB_SAFE_RANGE,
 };
+
+#ifdef X51_LAMPARRAY
+#    include <stdbool.h>
+#    define KB_RESOLVE_LAYER x51_resolve_layer
+uint8_t x51_resolve_layer(uint16_t base, uint8_t layer, bool pressed);
+void x51_show_lock(uint16_t keycode, bool locked);
+#endif
 
 #define LED_BRIGHTNESS_LEVELS 4
