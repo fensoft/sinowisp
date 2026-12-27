@@ -20,6 +20,8 @@ enum report_id {
     REPORT_ID_ISP      = 5,
     REPORT_ID_NKRO     = 6,
     REPORT_ID_CONSOLE  = 7,
+    // IDs 8 through 13 are reserved for LampArray.
+    REPORT_ID_X51_RGB  = 14,
 };
 
 /*

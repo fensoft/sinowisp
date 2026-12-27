@@ -26,7 +26,7 @@ for path in sorted(build.glob("*_smk.hex")):
     assert re.search(r"\s_lamp_get\s", symbols), name
     desc = re.search(r"C:\s+([0-9A-Fa-f]+)\s+_hid_report_desc_extra\s", symbols)
     assert desc, name
-    check_reports(image, int(desc[1], 16))
+    check_reports(image, int(desc[1], 16), x51=name == "ciy-x77_x51")
     if name != "ciy-x77_x51":
         header = (build / f"{name}_lamp_cells.h").read_text()
         cells = bytes(map(int, re.search(r"\{([0-9,]+)\}", header)[1].split(",")))

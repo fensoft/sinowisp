@@ -206,6 +206,21 @@ const uint8_t hid_report_desc_extra[] = {
 #ifdef SMK_LAMPARRAY
 #include "lamp_desc.h"
 #endif
+#ifdef X51_LAMPARRAY
+    // Keep existing collection indices stable, including LampArray and ISP.
+    HID_RI_USAGE_PAGE(16, 0xff51),
+    HID_RI_USAGE(8, 0x01),
+    HID_RI_COLLECTION(8, 0x01),
+        HID_RI_REPORT_ID(8, REPORT_ID_X51_RGB),
+        HID_RI_USAGE(8, 0x02), // RGB command
+        HID_RI_USAGE(8, 0x03), // sequence number
+        HID_RI_LOGICAL_MINIMUM(8, 0),
+        HID_RI_LOGICAL_MAXIMUM(16, 255),
+        HID_RI_REPORT_SIZE(8, 8),
+        HID_RI_REPORT_COUNT(8, 2),
+        HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+    HID_RI_END_COLLECTION(0),
+#endif
 
     // clang-format on
 };

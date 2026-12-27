@@ -1,5 +1,5 @@
 """Validate the six feature reports in a linked SMK application."""
-def check_reports(image, pos):
+def check_reports(image, pos, *, x51=True):
     sizes = {}
     depth = 0
     for _ in range(512):
@@ -23,3 +23,6 @@ def check_reports(image, pos):
                 break
     assert depth == 0 and sizes == dict(zip(range(8,14),[176,16,224,400,72,8]))
     print("Six LampArray feature report sizes match")
+    # Separate top-level collection after LampArray, not a seventh feature.
+    rgb = bytes.fromhex("06 51 ff 09 01 a1 01 85 0e 09 02 09 03 15 00 26 ff 00 75 08 95 02 81 02 c0")
+    assert (image.tobinstr(start=pos, size=len(rgb)) == rgb) == x51, "X51 RGB input descriptor"
