@@ -89,12 +89,14 @@ static void process_key_state(uint8_t row, uint8_t col, bool pressed)
     const uint16_t base = keymaps[default_layer][row][col];
 
     if (IS_QK_MOMENTARY(base)) {
+#ifndef KB_FN_SNAPSHOT
         if (pressed) {
             action_layer = QK_MOMENTARY_GET_LAYER(base);
         } else {
             clear_keys();
             action_layer = 0;
         }
+#endif
         return;
     }
 
@@ -168,6 +170,12 @@ uint8_t matrix_task()
     }
 
     bool matrix_changed = false;
+
+#ifdef KB_FN_SNAPSHOT
+    // Boards with a fixed Fn position and latched releases can resolve
+    // simultaneous presses independently of their column scan order.
+    action_layer = KB_FN_SNAPSHOT(snapshot);
+#endif
 
     for (uint8_t col = 0; col < MATRIX_COLS; col++) {
         const matrix_col_t current_col = snapshot[col];

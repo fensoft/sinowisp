@@ -10,9 +10,22 @@ enum custom_keycodes {
     FX_NEXT = SAFE_RANGE, // cycle to the next backlight animation
     RST_HLD,              // held: enables the factory-reset chord
     FCT_RST,              // factory-reset all user settings (only acts while RST_HLD is held)
+#ifdef APAYADO_K61
+    ARROW_TOGGLE, GUI_TOGGLE, BRI_DN, BRI_UP, SPD_DN, SPD_UP, HOLD_RESET, MODE_NEXT,
+#endif
 
     KB_SAFE_RANGE,
 };
+
+#ifdef APAYADO_K61
+#    include <stdbool.h>
+#    define KB_RESOLVE_LAYER k61_resolve_layer
+#    define KB_FN_SNAPSHOT(snapshot) k61_fn_layer((snapshot)[13] & (1u << 4))
+enum { K61_F_KEYS = 1, K61_ARROWS = 2, K61_BOTH = K61_F_KEYS | K61_ARROWS };
+void k61_show_mode(uint8_t mode);
+uint8_t k61_fn_layer(bool down);
+uint8_t k61_resolve_layer(uint16_t base, uint8_t layer, bool pressed);
+#endif
 
 // Row Pin Bits
 #define KB_R0_P7_1 _P7_1
@@ -60,6 +73,20 @@ enum custom_keycodes {
 #define KB_C12 P3_4
 #define KB_C13 P3_5
 
+// The K61 staggers the leading edges (stock table 474B). Use four
+// ticks per level, below the stock maximum of five, for five active rows.
+#ifdef APAYADO_K61
+#    define COLUMN_DRIVE 0x02 // P1DRV/P2DRV/P3DRV at 4B35, not the Z11's 25 mA setting
+#    define PWM_PERD 0x0573u
+#    define LED_START(col) (0x50u + 2u * (col))
+#    define LED_END(col, v) (LED_START(col) + ((uint16_t)(v) << 2))
+#else
+#    define COLUMN_DRIVE GPIO_DRIVE_25MA
+#    define PWM_PERD 0x0400u
+#    define LED_START(col) PWM_PERD
+#    define LED_END(col, v) (PWM_PERD - ((uint16_t)(v) << 2))
+#endif
+
 // LED PWM Registers
 #define LED_PWM_C0  PWM24
 #define LED_PWM_C1  PWM25
@@ -90,8 +117,10 @@ enum custom_keycodes {
 #define LED_R3 P6_4
 #define LED_R4 P6_5
 
-// KC_CAPS LED Pin
+#ifndef APAYADO_K61
+// Only the Z11 has a separate Caps pin. P0.3 is an input on the K61.
 #define LED_CAPS P0_3
 
 // KC_CAPS LED Pin Bit
 #define LED_CAPS_P0_3 _P0_3
+#endif

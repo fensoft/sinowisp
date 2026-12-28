@@ -22,6 +22,7 @@ before flashing. The workflow never writes to hardware.
 | ciy-x77_iso | 88 | RGB |
 | nuphy-air60_default | 64 | RGB keys, not underglow |
 | eyooso-z11_default | 61 | Monochrome, peak RGB component |
+| [apayado-k61_default](docs/keyboards/apayado-k61.md) (258a:013b REV_2001) | 61 | Monochrome, peak RGB component; experimental |
 | genesis-thor-300_default | 87 | Monochrome, thresholded by the board driver |
 | [zero-x51_default](docs/keyboards/zero-x51.md) (258a:001a) | 87 | Monochrome, thresholded; experimental |
 
@@ -51,6 +52,7 @@ SMK ships [its own ISP bootloader](docs/bootloader.md), which takes that failure
 | -------- | --- | -------- | ----- | ------- |
 | NuPhy Air60 v1 | SH68F90A / BYK916 | 2.4G, BT (BDR+BLE) | | [Details](docs/keyboards/nuphy-air60.md) |
 | E-YOOSO Z11 | SH68F90A / BYK901 | N/A | | [Details](docs/keyboards/eyooso-z11.md) |
+| APAYADO K61 (258a:013b REV_2001) | SH68F903A (inferred) | N/A | Experimental ANSI, stock ISP only | [Details](docs/keyboards/apayado-k61.md) |
 | Genesis Thor 300 | SH68F881 / BYK801 | N/A | | [Details](docs/keyboards/genesis-thor-300.md) |
 | Zero X51 (258a:001a) | SH68F881 | N/A | Experimental ANSI TKL | [Details](docs/keyboards/zero-x51.md) |
 | CIY X77 | SH68F89 / BYK816 | N/A | External 24Cxx EEPROM | [Details](docs/keyboards/ciy-x77.md) |

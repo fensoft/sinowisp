@@ -16,9 +16,13 @@
 #define LED_ROWS MATRIX_ROWS
 #define LED_COLS MATRIX_COLS
 
-#define LED_PHASE_SPEED 4
+#ifdef APAYADO_K61
+#    define LED_PHASE_SPEED (1u << user_settings.led_speed)
+#else
+#    define LED_PHASE_SPEED 4
+#endif
 
-#define LED_DUTY(v) (uint16_t)(0x0400u - ((uint16_t)(v) << 2))
+#define SET_COLUMN(n) SET_PWM_DUTY_2(LED_PWM_C##n, LED_END(n, fb[n]))
 
 #define LED_ALL_ROWS (uint8_t)(LED_R0_P6_1 | LED_R1_P6_2 | LED_R2_P6_3 | LED_R3_P6_4 | LED_R4_P6_5)
 
@@ -31,6 +35,52 @@ static uint8_t led_row;
 static uint8_t led_phase;
 static uint8_t regen_row;
 static uint8_t regen_col;
+
+#ifdef APAYADO_K61
+// One byte from the main loop, sampled at the beginning of a complete
+// five-row frame. Timer2 alone owns the countdown and pulse phase.
+static volatile uint8_t mode_request;
+static uint8_t blink_groups, blink_frames, blink_phases;
+
+void k61_show_mode(uint8_t mode)
+{
+    mode_request = 0x80 | mode; // distinguish mode 0 (cancel) from no request
+}
+
+static void mode_feedback_frame(void)
+{
+    if (mode_request) {
+        blink_groups = mode_request & K61_BOTH;
+        mode_request = 0;
+        blink_phases = blink_groups ? 6 : 0;
+        blink_frames = 50;
+    } else if (blink_phases && !--blink_frames) {
+        --blink_phases;
+        blink_frames = 50;
+    }
+}
+
+// Overlay at the PWM output only. Autonomous effects and LampArray frames
+// keep updating under the three pulses, even with local brightness at zero.
+static __xdata uint8_t *mode_feedback_row(__xdata uint8_t *src)
+{
+    static __xdata uint8_t pixels[LED_COLS];
+    uint8_t first, last;
+    if (led_row == 0 && (blink_groups & K61_F_KEYS)) {
+        first = 1;
+        last = 12;
+    } else if (led_row >= 3 && (blink_groups & K61_ARROWS)) {
+        first = led_row == 3 ? 10 : 8;
+        last = 10;
+    } else {
+        return src;
+    }
+    uint8_t level = (blink_phases & 1) ? 0 : 255;
+    for (uint8_t col = 0; col < LED_COLS; ++col)
+        pixels[col] = col >= first && col <= last ? level : src[col];
+    return pixels;
+}
+#endif
 
 void        indicators_pwm_enable();
 void        indicators_pwm_disable();
@@ -46,7 +96,15 @@ void indicators_start()
     regen_col = 0;
 
     user_settings.led_effect = FX_RADIAL;
+#ifdef APAYADO_K61
+    user_settings.led_brightness = 4;
+    user_settings.led_speed = 2;
+#endif
     settings_load();
+#ifdef APAYADO_K61
+    if (user_settings.led_brightness > 4) user_settings.led_brightness = 4;
+    if (user_settings.led_speed > 4) user_settings.led_speed = 2;
+#endif
     if (user_settings.led_effect > FX_OFF) {
         user_settings.led_effect = FX_RADIAL;
     }
@@ -78,8 +136,16 @@ void indicators_pre_update()
 
 bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
 {
-    current_step;
+    (void)current_step;
 
+#ifdef APAYADO_K61
+    // Stock cell 63 is Caps itself, not a separate P0.3 output.
+    // Let the host control all 61 cells, including this one.
+    led_regen_one();
+    if (!HOST_LIGHTS && (keyboard->led_state & 2)) {
+        led_fb[2][0] = user_settings.led_effect == FX_SOLID && user_settings.led_brightness ? 0 : 255;
+    }
+#else
     LED_CAPS = !(keyboard->led_state & (1 << 1));
 
     if (!HOST_LIGHTS && user_settings.led_effect >= FX_OFF) {
@@ -87,6 +153,7 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
     }
 
     led_regen_one();
+#endif
 
     led_enable_row();
     led_set_columns();
@@ -116,7 +183,14 @@ static void led_regen_one()
     } else
 #endif
     if (led_effect_mono((led_effect_t)user_settings.led_effect, regen_row, regen_col, led_phase, &v)) {
+#ifdef APAYADO_K61
+        v = (uint8_t)(((uint16_t)v * user_settings.led_brightness) >> 2);
+#endif
         led_fb[regen_row][regen_col] = v;
+#ifdef APAYADO_K61
+    } else {
+        led_fb[regen_row][regen_col] = 0;
+#endif
     }
 
     if (++regen_col >= LED_COLS) {
@@ -152,21 +226,25 @@ static void led_enable_row()
 static void led_set_columns()
 {
     __xdata uint8_t *fb = led_fb[led_row];
+#ifdef APAYADO_K61
+    if (!led_row) mode_feedback_frame();
+    if (blink_phases) fb = mode_feedback_row(fb);
+#endif
 
-    SET_PWM_DUTY_2(LED_PWM_C0, LED_DUTY(fb[0]));
-    SET_PWM_DUTY_2(LED_PWM_C1, LED_DUTY(fb[1]));
-    SET_PWM_DUTY_2(LED_PWM_C2, LED_DUTY(fb[2]));
-    SET_PWM_DUTY_2(LED_PWM_C3, LED_DUTY(fb[3]));
-    SET_PWM_DUTY_2(LED_PWM_C4, LED_DUTY(fb[4]));
-    SET_PWM_DUTY_2(LED_PWM_C5, LED_DUTY(fb[5]));
-    SET_PWM_DUTY_2(LED_PWM_C6, LED_DUTY(fb[6]));
-    SET_PWM_DUTY_2(LED_PWM_C7, LED_DUTY(fb[7]));
-    SET_PWM_DUTY_2(LED_PWM_C8, LED_DUTY(fb[8]));
-    SET_PWM_DUTY_2(LED_PWM_C9, LED_DUTY(fb[9]));
-    SET_PWM_DUTY_2(LED_PWM_C10, LED_DUTY(fb[10]));
-    SET_PWM_DUTY_2(LED_PWM_C11, LED_DUTY(fb[11]));
-    SET_PWM_DUTY_2(LED_PWM_C12, LED_DUTY(fb[12]));
-    SET_PWM_DUTY_2(LED_PWM_C13, LED_DUTY(fb[13]));
+    SET_COLUMN(0);
+    SET_COLUMN(1);
+    SET_COLUMN(2);
+    SET_COLUMN(3);
+    SET_COLUMN(4);
+    SET_COLUMN(5);
+    SET_COLUMN(6);
+    SET_COLUMN(7);
+    SET_COLUMN(8);
+    SET_COLUMN(9);
+    SET_COLUMN(10);
+    SET_COLUMN(11);
+    SET_COLUMN(12);
+    SET_COLUMN(13);
 }
 
 void indicators_pwm_enable()

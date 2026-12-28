@@ -6,6 +6,15 @@
 void clock_init()
 {
     CLKCON = _HFON;
+#ifdef SH68F903A
+    // REV_2001 startup at 001E waits before both clock changes. Do not
+    // depend on the SH68F90 PLL status bit on this part.
+    delay_us(10);
+    PLLCON = _PLLON;
+    delay_us(1000);
+    PLLCON = _PLLON | _PLLFS;
+    CLKCON = _HFON | _FS;
+#else
     PLLCON = _PLLON;
 
     while (!(PLLCON & _PLLSTA)) {
@@ -14,6 +23,7 @@ void clock_init()
 
     PLLCON |= _PLLFS;
     CLKCON |= _FS;
+#endif
 }
 
 static void hf_oscillator_settle(void)

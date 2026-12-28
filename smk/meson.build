@@ -160,7 +160,7 @@ foreach keyboard, board : keyboards
     bootloader_addr = spec['flash_size'] - spec['bootloader_size']
     marker_addr = bootloader_addr - spec['sector_size']
 
-    platform_cc_args = [
+    platform_cc_args = spec.get('args', []) + [
         '--xram-size',
         '@0@'.format(spec['xram_size']),
         '-DFREQ_SYS=@0@'.format(spec['freq_sys']),

@@ -37,7 +37,11 @@ SFR(RSTSTAT, 0xb1);
 
 #define WATCHDOG_PERIOD 0x00
 
-#define ISP_ENTRY 0xff00
+#ifdef SH68F903A
+#    define ISP_ENTRY 0x7b00
+#else
+#    define ISP_ENTRY 0xff00
+#endif
 #define ISP_KEY_B 0xa5
 #define ISP_KEY_A 0x5a
 

@@ -25,3 +25,12 @@ platforms += {
         'settings_store' : 'flash',
     },
 }
+
+# The K61 dump uses the same GPIO, PWM, Timer2, SSP and USB register
+# layout, but clears 4 KiB of XRAM and jumps to the vendor ISP at 7B00.
+platforms += {
+    'sh68f903a' : platforms['sh68f90'] + {
+        'flash_size' : 32768,
+        'args' : ['-DSH68F903A=1'],
+    },
+}
