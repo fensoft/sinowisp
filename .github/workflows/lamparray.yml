@@ -22,6 +22,11 @@ jobs:
         working-directory: smk
         run: |
           nix develop . --command bash tests/build_lamparray.sh build release enabled
+      - name: Verify the packaged Zero X51 application (258a:001a)
+        working-directory: smk/build
+        run: |
+          test -s lamparray/zero-x51_default_lamparray.hex
+          cmp zero-x51_default_smk.hex lamparray/zero-x51_default_lamparray.hex
       - uses: actions/upload-artifact@v7
         with:
           name: lamparray-release-nkro
@@ -50,8 +55,10 @@ jobs:
           cat > notes.md <<'EOF'
           SMK keyboard firmware with HID LampArray, Release NKRO. These are application images, not the Sinowisp flashing utility or bootloaders.
 
-          **ZUOYA X51:** use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default or ISO images.
+          **ZUOYA X51 (258a:0016, SH68F89):** use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default or ISO images.
           RGB shortcuts now send vendor HID input report 0x0E on usage page 0xFF51 in LampArray host mode. Autonomous lighting and media keys keep their local behaviour.
+
+          **Zero X51 (258a:001a, SH68F881):** use `zero-x51_default_lamparray.hex` for 87-key monochrome LampArray. The two X51 images are not interchangeable.
 
           Match the exact keyboard and layout before flashing. Back up the original firmware first. The Z11 and Thor 300 have monochrome lighting.
 

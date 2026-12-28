@@ -500,10 +500,11 @@ foreach keyboard, board : keyboards
         endif
 
         flash_target_name = '@0@flash'.format(prefix)
+        isp_device = options.get('isp_device', keyboard)
         run_target(
             flash_target_name,
             # SMK's bootloader reboots on request on every board, including those whose stock one could not
-            command : [sinowisp, 'write', '-d', keyboard, '--reboot', 'true', '--force', hex_smk.full_path()],  # TODO: try to remove the need for --force
+            command : [sinowisp, 'write', '-d', isp_device, '--reboot', 'true', '--force', hex_smk.full_path()],  # TODO: try to remove the need for --force
             depends : hex_smk,
         )
 

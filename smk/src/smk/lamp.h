@@ -3,7 +3,8 @@
 #include <stdbool.h>
 #ifdef __SDCC
 #include "kbdef.h"
-#else
+#elif !defined(MATRIX_COLS)
+// Standalone host tests without a board header use the CIY X77 geometry.
 #define MATRIX_ROWS 6
 #define MATRIX_COLS 18
 #endif

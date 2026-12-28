@@ -13,6 +13,9 @@ typedef struct {
     uint8_t ul_speed;
     uint8_t battery_indicator_on;
     uint8_t rf_link;
+#ifdef ZERO_X51
+    uint8_t cm[3][19]; // one six-row bitmask per column, persisted with the settings
+#endif
 } user_settings_t;
 
 extern user_settings_t user_settings;

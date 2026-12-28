@@ -31,3 +31,23 @@ keyboards += {
         },
     },
 }
+
+# The 87-key Zero uses the same GPIO and monochrome driver. Stock scans
+# four more columns for a numpad, but the TKL skips straight to P8.7 (GUI).
+thor = keyboards['genesis-thor-300']
+keyboards += {
+    'zero-x51' : thor + {
+        'options' : thor['options'] + {
+            'product_id' : '0x001a',
+            'isp_device' : 're-k70-byk800',  # Same VID/PID, SH68F881 and stock ISP
+            'product' : 'SMK Zero X51',
+        },
+        'layouts' : {
+            'default' : {
+                'dir' : kb_dir / 'layouts/zero-x51',
+                'src' : files('layouts/default/indicators.c', 'layouts/zero-x51/layout.c', 'layouts/zero-x51/profiles.c'),
+                'args' : ['-DZERO_X51=1'],
+            },
+        },
+    },
+}

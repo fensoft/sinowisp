@@ -13,10 +13,15 @@ This branch keeps Sinowisp 2.1.0 at the repository root and includes the
 `smk/`. The firmware is based on [SMK alpha, dbd5c54](https://github.com/karstx/smk/commit/dbd5c54e7607dfd584da3d4690b6d113925c976a);
 its version is independent of the flashing tool.
 
-The [LampArray workflow](.github/workflows/lamparray.yml) builds six Release NKRO
-applications. Tags such as `2.1.0-lamparray` (or legacy `lamparray-v*` tags)
+The [LampArray workflow](.github/workflows/lamparray.yml) builds seven Release NKRO
+applications on pushes and pull requests. Download the `lamparray-release-nkro`
+artifact from Actions. Tags such as `2.1.0-lamparray` (or legacy `lamparray-v*` tags)
 publish the HEX files and SHA256SUMS.
-For the ZUOYA X51 use `ciy-x77_x51_lamparray.hex`, not the CIY X77 default image.
+
+The two X51 images are not interchangeable:
+
+- [Zero X51](smk/docs/keyboards/zero-x51.md) (258a:001a): `zero-x51_default_lamparray.hex`.
+- ZUOYA X51 (258a:0016): `ciy-x77_x51_lamparray.hex`, not the CIY X77 default image.
 
 ## Disclaimer
 

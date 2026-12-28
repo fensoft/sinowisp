@@ -67,7 +67,7 @@ extern const __code uint8_t kb_col_masks[MATRIX_COLS];
 #define USB_DM_P0_4 _P0_4
 #define USB_DP_P2_0 _P2_0
 
-// indicator pin bits, driven outputs; only Caps and Scroll are fitted, P3.4 and P3.7 stay driven and unnamed.
+// Thor labels only. The Zero drives the same four P3 outputs with a different assignment.
 #define LED_CAPS_P3_5   _P3_5
 #define LED_SCROLL_P3_6 _P3_6
 
@@ -89,7 +89,31 @@ enum custom_keycodes {
     FX_SET_3,
     FX_SET_OFF,
 
+#ifdef ZERO_X51
+    FN_LOCK,
+    CM_REC,
+    CM_1, CM_2, CM_3,
+    RTS, FPS, LETTERS,
+    RESET_HOLD,
+#endif
     KB_SAFE_RANGE,
 };
 
+#ifdef ZERO_X51
+#    include <stdbool.h>
+#    define KB_RESOLVE_LAYER zero_resolve_layer
+#    define KB_CAPTURE_POSITION zero_capture_position
+uint8_t zero_resolve_layer(uint16_t base, uint8_t layer, bool pressed);
+bool zero_capture_position(uint8_t row, uint8_t col, uint8_t layer, bool pressed);
+void zero_toggle_record(void);
+uint8_t zero_pattern(uint8_t effect, uint8_t col);
+extern volatile bool zero_recording;
+extern volatile uint8_t zero_scans;
+#    define ZERO_CM_FIRST (FX_OFF + 1)
+#    define ZERO_PRESET_FIRST (ZERO_CM_FIRST + 3)
+#    define ZERO_LAST (ZERO_PRESET_FIRST + 2)
+#endif
+
 #define LED_BRIGHTNESS_LEVELS 4
+// The column driver and the dedicated indicator pins are binary outputs.
+#define LED_ON_THRESHOLD 0x80u

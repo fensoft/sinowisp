@@ -18,5 +18,12 @@ cc -std=gnu2x -Wall -Wextra -Werror -D__bit=bool -D__xdata= -D__code= -DX51_LAMP
     -Isrc/keyboards/ciy-x77 -Isrc/user -Isrc/kb -ffunction-sections -Wl,--gc-sections \
     tests/x51_feedback.c src/keyboards/ciy-x77/kb.c -o "$build/test-x51-feedback"
 "$build/test-x51-feedback"
+thor=src/keyboards/genesis-thor-300
+cc -std=gnu2x -Wall -Wextra -Werror -D__bit=bool -D__xdata= -D__code= -D__reentrant= -DZERO_X51 \
+    -Itests/x51_hw -I"$build" -DSMK_LAMPARRAY -Isrc/smk -Isrc/sino51lib -Isrc/sino51lib/sh68f881 \
+    -I"$thor" -Isrc/user -Isrc/kb -O2 -ffunction-sections -Wl,--gc-sections \
+    tests/zero_x51.c src/smk/matrix.c src/smk/report.c "$thor/layouts/zero-x51/layout.c" \
+    src/smk/led_effect.c "$build/zero-x51_default_led_geometry.c" -o "$build/test-zero-x51"
+"$build/test-zero-x51"
 python3 tests/check_x51_priority.py "$build/ciy-x77_x51_smk"
 python3 tests/check_lamparray.py "$build"

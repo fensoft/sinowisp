@@ -13,6 +13,12 @@
 
 #define LED_ROWS MATRIX_ROWS
 #define LED_COLS MATRIX_COLS
+#ifdef ZERO_X51
+#    include <string.h>
+#    define LAST_EFFECT ZERO_LAST
+#else
+#    define LAST_EFFECT FX_OFF
+#endif
 
 // animation step per frame, indexed by user_settings.led_speed.
 static const __code uint8_t led_speeds[] = {1, 2, 4, 8};
@@ -20,9 +26,6 @@ static const __code uint8_t led_speeds[] = {1, 2, 4, 8};
 
 // no PWM to turn down, so brightness dithers whole frames: an LED lights on `brightness + 1` of every LED_BRIGHTNESS_LEVELS.
 static uint8_t led_frame;
-
-// the columns are plain outputs, not PWM channels, so a subframe can only light an LED or not: anything at or above this shows.
-#define LED_ON_THRESHOLD 0x80u
 
 #include LED_GEOMETRY_HEADER
 _Static_assert(LED_GEOMETRY_ROWS == LED_ROWS && LED_GEOMETRY_COLS == LED_COLS, "generated LED geometry size does not match the key matrix");
@@ -100,8 +103,16 @@ void indicators_start(void)
     led_frame = 0;
 
     user_settings.led_effect = FX_RADIAL;
+#ifdef ZERO_X51
+    if (!settings_load()) {
+        memset(&user_settings, 0, sizeof user_settings);
+        user_settings.led_brightness = LED_BRIGHTNESS_LEVELS - 1;
+        user_settings.led_speed = 2;
+    }
+#else
     settings_load();
-    if (user_settings.led_effect > FX_OFF) {
+#endif
+    if (user_settings.led_effect > LAST_EFFECT) {
         user_settings.led_effect = FX_RADIAL;
     }
     if (user_settings.led_brightness >= LED_BRIGHTNESS_LEVELS) {
@@ -114,7 +125,12 @@ void indicators_start(void)
 
 void indicators_next_effect(void)
 {
+#ifdef ZERO_X51
+    // F9 cycles animations only. Solid has its own Fn+4 shortcut.
+    if (++user_settings.led_effect >= FX_SOLID) {
+#else
     if (++user_settings.led_effect > FX_OFF) {
+#endif
         user_settings.led_effect = 0;
     }
 
@@ -123,7 +139,7 @@ void indicators_next_effect(void)
 
 void indicators_set_effect(uint8_t fx)
 {
-    if (fx > FX_OFF) {
+    if (fx > LAST_EFFECT) {
         return;
     }
 
@@ -183,22 +199,36 @@ bool indicators_update_step(keyboard_state_t *keyboard, uint8_t current_step)
     (void)current_step;
     (void)keyboard;
 
-    if (!HOST_LIGHTS && user_settings.led_effect >= FX_OFF) {
+    if (!HOST_LIGHTS && user_settings.led_effect == FX_OFF) {
         return false;
     }
 
     uint8_t anodes = 0;
 
-    // dark dither frames still advance the column and the animation, or lower brightness would also slow the effect.
-    if (led_frame <= user_settings.led_brightness) {
-        for (uint8_t row = 0; row < LED_ROWS; row++) {
-            if (led_fb[row][led_col] >= LED_ON_THRESHOLD) {
-                anodes |= (uint8_t)(1u << row);
+#ifdef ZERO_X51
+    // A custom mask already contains the six physical anode bits. Let the
+    // editor preview its changes even when Windows is streaming LampArray.
+    uint8_t effect = user_settings.led_effect;
+#    ifdef SMK_LAMPARRAY
+    if (lamp_host && !zero_recording) effect = FX_OFF; // use the host framebuffer below
+#    endif
+    if (effect >= ZERO_CM_FIRST) {
+        if (led_frame <= user_settings.led_brightness) {
+            anodes = zero_pattern(effect, led_col);
+        }
+    } else
+#endif
+    {
+        // Dark dither frames still advance the animation.
+        if (led_frame <= user_settings.led_brightness) {
+            for (uint8_t row = 0; row < LED_ROWS; row++) {
+                if (led_fb[row][led_col] >= LED_ON_THRESHOLD) {
+                    anodes |= (uint8_t)(1u << row);
+                }
             }
         }
+        led_regen_one();
     }
-
-    led_regen_one();
 
     led_drive(led_col, anodes);
 

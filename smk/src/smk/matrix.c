@@ -98,6 +98,11 @@ static void process_key_state(uint8_t row, uint8_t col, bool pressed)
         return;
     }
 
+#ifdef KB_CAPTURE_POSITION
+    if (KB_CAPTURE_POSITION(row, col, action_layer, pressed)) {
+        return;
+    }
+#endif
     uint8_t layer = action_layer;
 #ifdef KB_RESOLVE_LAYER
     layer = KB_RESOLVE_LAYER(base, layer, pressed);

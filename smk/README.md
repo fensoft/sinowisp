@@ -23,12 +23,14 @@ before flashing. The workflow never writes to hardware.
 | nuphy-air60_default | 64 | RGB keys, not underglow |
 | eyooso-z11_default | 61 | Monochrome, peak RGB component |
 | genesis-thor-300_default | 87 | Monochrome, thresholded by the board driver |
+| [zero-x51_default](docs/keyboards/zero-x51.md) (258a:001a) | 87 | Monochrome, thresholded; experimental |
 
 Use `-Dlamparray=enabled` with Meson, or reproduce a complete job in a fresh
 directory with `nix develop --command bash tests/build_lamparray.sh build-la release enabled`.
-The last argument controls NKRO. The dedicated X51 variant always includes
+The last argument controls NKRO. The CIY-based ZUOYA X51 variant always includes
 LampArray; other layouts remain unchanged by default. The example has no LED driver.
-Only the X51 has been tested on hardware. Matrix coordinates approximate key positions.
+Hardware tests cover the ZUOYA X51 (258a:0016, Debug NKRO) and Zero X51
+(258a:001a, Release NKRO). Matrix coordinates approximate key positions.
 
 The separate [Windows check](../.github/workflows/lamparray-windows.yml) is manual,
 on the default branch only. It needs a self-hosted Windows runner labelled
@@ -50,6 +52,7 @@ SMK ships [its own ISP bootloader](docs/bootloader.md), which takes that failure
 | NuPhy Air60 v1 | SH68F90A / BYK916 | 2.4G, BT (BDR+BLE) | | [Details](docs/keyboards/nuphy-air60.md) |
 | E-YOOSO Z11 | SH68F90A / BYK901 | N/A | | [Details](docs/keyboards/eyooso-z11.md) |
 | Genesis Thor 300 | SH68F881 / BYK801 | N/A | | [Details](docs/keyboards/genesis-thor-300.md) |
+| Zero X51 (258a:001a) | SH68F881 | N/A | Experimental ANSI TKL | [Details](docs/keyboards/zero-x51.md) |
 | CIY X77 | SH68F89 / BYK816 | N/A | External 24Cxx EEPROM | [Details](docs/keyboards/ciy-x77.md) |
 
 ## Programming Tools
