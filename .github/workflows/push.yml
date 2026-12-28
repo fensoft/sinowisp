@@ -5,17 +5,9 @@ on: [push]
 env:
   CARGO_TERM_COLOR: always
 
-defaults:
-  run:
-    # necessary for windows
-    shell: bash
-
 jobs:
   nix-build:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
       with:
@@ -78,23 +70,11 @@ jobs:
           RUSTFLAGS: "--cfg=web_sys_unstable_apis"
 
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Linux always uses hidra's nusb backend (auto-selected in Cargo.toml).
-          - TARGET: x86_64-unknown-linux-gnu
-            OS: ubuntu-latest
-          - TARGET: x86_64-apple-darwin
-            OS: macos-latest
-          - TARGET: x86_64-pc-windows-msvc
-            OS: windows-latest
     needs: test
-    runs-on: ${{ matrix.OS }}
+    runs-on: ubuntu-latest
     env:
       NAME: sinowisp
-      TARGET: ${{ matrix.TARGET }}
-      OS: ${{ matrix.OS }}
+      TARGET: x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@v6
       - name: Cargo cache
@@ -103,32 +83,23 @@ jobs:
           path: |
             ~/.cargo/registry
             ./target
-          key: build-cargo-registry-${{matrix.TARGET}}
-      - name: Install rust target
-        run: rustup target add $TARGET
+          key: build-cargo-registry-${{ env.TARGET }}
       - name: Run build
-        run: cargo build --release --verbose --target $TARGET
+        run: cargo build --release --verbose
       - name: Compress
         run: |
           mkdir -p ./artifacts
-          # windows is the only OS using a different convention for executable file name
-          if [[ $OS =~ ^windows.*$ ]]; then
-              EXEC=$NAME.exe
-          else
-              EXEC=$NAME
-          fi
           if [[ $GITHUB_REF_TYPE =~ ^tag$ ]]; then
             TAG=$GITHUB_REF_NAME
           else
             TAG=$GITHUB_SHA
           fi
           ARTIFACT=$NAME-$TARGET-$TAG
-          mv ./target/$TARGET/release/$EXEC ./$EXEC
-          tar -czf ./artifacts/$ARTIFACT.tar.gz $EXEC
+          tar -czf "./artifacts/$ARTIFACT.tar.gz" -C target/release "$NAME"
       - name: Archive artifact
         uses: actions/upload-artifact@v7
         with:
-          name: result-${{ matrix.TARGET }}
+          name: result-${{ env.TARGET }}
           path: |
             ./artifacts
 
